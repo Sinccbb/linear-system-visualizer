@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SysGebra — Linear System Suite</title>
+  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Zone 1: Top Header Bar (48px) -->
+    <header class="top-header">
+      <div class="header-left">
+        <button id="btn-menu" class="icon-btn" title="Workspace &amp; File Menu" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="2" width="20" height="20" rx="5" fill="#6557D2"/>
+              <path d="M5 17C8 17 9.5 7 13 7C15.5 7 16.5 13 19 13" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="13" cy="7" r="1.7" fill="#FFFFFF"/>
+            </svg>
+          </span>
+          <span class="brand-title">SysGebra</span>
+          <span class="brand-sub">Linear System Suite</span>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="mode-switcher" role="tablist" aria-label="Analysis View Mode">
+          <button class="mode-btn active" data-mode="time">Time Domain</button>
+          <button class="mode-btn" data-mode="s-plane">s-Plane (Pole-Zero)</button>
+          <button class="mode-btn" data-mode="frequency">Frequency H(jω)</button>
+          <button class="mode-btn" data-mode="fourier">Pulse &amp; Fourier</button>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button id="btn-undo" class="icon-btn" title="Undo (Ctrl+Z)" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 14L4 9l5-5"/>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+          </svg>
+        </button>
+        <button id="btn-redo" class="icon-btn" title="Redo (Ctrl+Y)" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M15 14l5-5-5-5"/>
+            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>
+          </svg>
+        </button>
+        <button id="btn-export-ieee" class="primary-btn" title="Export 600 DPI IEEE Publication Figure">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Export IEEE PNG (600 DPI)</span>
+        </button>
+      </div>
+
+      <!-- Hamburger Dropdown Menu -->
+      <div id="hamburger-menu" class="dropdown-menu hidden">
+        <button id="menu-new-blank" class="dropdown-item">New Blank Workspace</button>
+        <div class="dropdown-divider"></div>
+        <button id="menu-export-png" class="dropdown-item">Export Active View (600 DPI PNG)</button>
+        <button id="menu-reset-view" class="dropdown-item">Reset Plot Viewport</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <div class="workspace">
+      <!-- Zone 2: Far-Left Vertical Navigation Rail (56px) -->
+      <nav class="nav-rail" aria-label="Workbench Sections">
+        <button class="rail-btn active" data-tab="algebra" title="Algebra &amp; Equations">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M4 17l6-10 4 6 6-10"/>
+            <circle cx="10" cy="7" r="1.5"/>
+          </svg>
+          <span>Algebra</span>
+        </button>
+        <button class="rail-btn" data-tab="signals" title="Input Signals &amp; Metrics">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <polyline points="2 16 7 16 7 6 14 6 14 16 22 16"/>
+          </svg>
+          <span>Signals</span>
+        </button>
+        <button class="rail-btn" data-tab="analysis" title="LTI Proofs &amp; Tables">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="3" y1="9" x2="21" y2="9"/>
+            <line x1="9" y1="21" x2="9" y2="9"/>
+          </svg>
+          <span>Analysis</span>
+        </button>
+      </nav>
+
+      <!-- Zone 3: Collapsible Algebra & Formula Panel (360px) -->
+      <aside id="side-panel" class="side-panel">
+        <div class="side-panel-header">
+          <span id="side-panel-title">Algebra &amp; System Model</span>
+          <div class="side-panel-actions">
+            <button id="btn-add-item" class="small-icon-btn" title="Add / Focus Equation Input">+</button>
+            <button id="btn-collapse-panel" class="small-icon-btn" title="Collapse Panel">‹</button>
+          </div>
+        </div>
+
+        <div id="side-panel-body" class="side-panel-body">
+          <!-- TAB: ALGEBRA -->
+          <div id="tab-algebra" class="tab-pane active">
+            <!-- Primary Equation Input Card -->
+            <div class="ggb-card equation-card">
+              <div class="card-row-top">
+                <span class="vis-dot active" data-curve="step" title="System Active"></span>
+                <span class="card-label">Governing ODE or H(s)</span>
+                <span id="badge-damping" class="status-pill hidden"></span>
+              </div>
+              <div class="eq-input-wrap">
+                <input id="eq-input" type="text" spellcheck="false" autocomplete="off"
+                  value=""
+                  placeholder="Enter differential equation or H(s)..." />
+                <button id="btn-apply-eq" class="apply-eq-btn" title="Evaluate Equation (Enter)">↵</button>
+              </div>
+              <div id="eq-error" class="error-banner hidden"></div>
+              <div id="latex-ode-preview" class="katex-box hidden"></div>
+            </div>
+
+            <!-- Deviation Variable Shift Card -->
+            <div id="deviation-card" class="ggb-card hidden">
+              <div class="card-row-top">
+                <span class="card-label">Equilibrium Offset (Deviation Shift)</span>
+              </div>
+              <div class="offset-grid">
+                <label class="mini-field">
+                  <span class="math-sym">x₀</span>
+                  <input id="input-x0" type="number" step="0.5" value="0" />
+                </label>
+                <label class="mini-field">
+                  <span class="math-sym">y₀</span>
+                  <input id="input-y0" type="number" step="0.5" value="0" />
+                </label>
+              </div>
+              <div id="latex-deviation" class="katex-box small-katex"></div>
+            </div>
+
+            <!-- Dynamic Parameter Sliders -->
+            <div id="sliders-container"></div>
+
+            <!-- Transfer Function & Frequency Response Cards -->
+            <div id="tf-card" class="ggb-card hidden">
+              <div class="card-row-top">
+                <span class="card-label">Laplace Transfer Function &amp; ROC</span>
+              </div>
+              <div id="latex-tf-poly" class="katex-box"></div>
+              <div id="latex-tf-tc" class="katex-box"></div>
+              <div id="latex-tf-factored" class="katex-box"></div>
+              <div id="latex-roc" class="katex-box roc-box"></div>
+            </div>
+
+            <div id="freq-card" class="ggb-card hidden">
+              <div class="card-row-top">
+                <span class="card-label">Frequency Response H(jω)</span>
+              </div>
+              <div id="latex-freq" class="katex-box"></div>
+            </div>
+          </div>
+
+          <!-- TAB: SIGNALS -->
+          <div id="tab-signals" class="tab-pane">
+            <div class="ggb-card">
+              <div class="card-row-top">
+                <span class="card-label">Visible Curves (Click Dot to Toggle)</span>
+              </div>
+              <div class="curve-toggle-list" id="curve-toggles"></div>
+            </div>
+
+            <div class="ggb-card">
+              <div class="card-row-top">
+                <span class="card-label">Test Signal Parameters</span>
+              </div>
+              <div class="slider-block">
+                <div class="slider-head">
+                  <span>Pulse Width <em class="math-sym">Tₚ</em> (s)</span>
+                  <input id="num-tp" class="val-input" type="number" step="0.5" value="5" />
+                </div>
+                <input id="slider-tp" type="range" min="0.5" max="100" step="0.5" value="5" />
+              </div>
+              <div class="slider-block">
+                <div class="slider-head">
+                  <span>Periodic Period <em class="math-sym">T₀</em> (s)</span>
+                  <input id="num-t0" class="val-input" type="number" step="1" value="20" />
+                </div>
+                <input id="slider-t0" type="range" min="2" max="500" step="1" value="20" />
+              </div>
+              <div class="slider-block">
+                <div class="slider-head">
+                  <span>Fourier Harmonics <em class="math-sym">N</em></span>
+                  <input id="num-harm" class="val-input" type="number" step="1" min="1" max="150" value="10" />
+                </div>
+                <input id="slider-harm" type="range" min="1" max="100" step="1" value="10" />
+              </div>
+              <div class="slider-block">
+                <div class="slider-head">
+                  <span>Time Horizon <em class="math-sym">t_max</em> (s)</span>
+                  <input id="num-tmax" class="val-input" type="number" step="1" value="20" />
+                </div>
+                <input id="slider-tmax" type="range" min="2" max="500" step="1" value="20" />
+              </div>
+            </div>
+
+            <div class="ggb-card">
+              <div class="card-row-top">
+                <span class="card-label">Computed Response Metrics</span>
+              </div>
+              <div id="metrics-grid" class="metrics-grid"></div>
+            </div>
+          </div>
+
+          <!-- TAB: ANALYSIS -->
+          <div id="tab-analysis" class="tab-pane">
+            <div class="ggb-card">
+              <div class="card-row-top">
+                <span class="card-label">4 Core LTI Property Proofs</span>
+              </div>
+              <div id="lti-proofs-list" class="proofs-list"></div>
+            </div>
+
+            <div class="ggb-card">
+              <div class="card-row-top">
+                <span class="card-label">Poles &amp; Zeros Table</span>
+              </div>
+              <div id="pz-table-wrap" class="table-wrap"></div>
+            </div>
+
+            <div class="ggb-card">
+              <div class="card-row-top">
+                <span class="card-label">Parseval Harmonics &amp; Power Table</span>
+              </div>
+              <div id="parseval-summary" class="parseval-summary"></div>
+              <div id="harmonics-table-wrap" class="table-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Resize Handle -->
+      <div id="panel-resizer" class="panel-resizer" title="Drag to resize panel"></div>
+
+      <!-- Zone 4: Main Interactive Plotting Canvas -->
+      <main class="canvas-stage">
+        <button id="btn-expand-panel" class="expand-panel-btn hidden" title="Show Algebra Panel">›</button>
+
+        <canvas id="plot-canvas"></canvas>
+
+        <!-- Real-time Crosshair Readout -->
+        <div id="coord-readout" class="coord-readout">x: 0.00, y: 0.00</div>
+
+        <!-- Active Mode Legend Pill -->
+        <div id="canvas-legend" class="canvas-legend"></div>
+
+        <!-- Floating Right Utility Buttons (GeoGebra-style) -->
+        <div class="floating-tools">
+          <button id="tool-home" class="float-btn" title="Home / Fit View">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+          </button>
+          <button id="tool-zoom-in" class="float-btn" title="Zoom In">+</button>
+          <button id="tool-zoom-out" class="float-btn" title="Zoom Out">−</button>
+          <button id="tool-log-x" class="float-btn text-btn" title="Toggle Log X-Axis">log</button>
+          <button id="tool-settings" class="float-btn" title="Canvas Settings">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Settings Popover -->
+        <div id="settings-popover" class="settings-popover hidden">
+          <div class="popover-title">Plot &amp; Export Settings</div>
+          <label class="chk-row"><input id="chk-grid" type="checkbox" checked /> Show Coordinate Grid</label>
+          <label class="chk-row"><input id="chk-minor-grid" type="checkbox" checked /> Show Minor Gridlines</label>
+          <label class="chk-row"><input id="chk-markers" type="checkbox" checked /> Highlight Peak / Settling Markers</label>
+          <label class="chk-row">
+            <span>Export DPI</span>
+            <select id="sel-dpi">
+              <option value="300">300 DPI</option>
+              <option value="600" selected>600 DPI (IEEE)</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Zone 5: Bottom-Left Keypad Toggle & Collapsible Math Keypad -->
+        <button id="btn-keypad-toggle" class="keypad-toggle-btn" title="Toggle On-Screen Math Keypad">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="2" y="5" width="20" height="14" rx="2"/>
+            <line x1="6" y1="9" x2="6.01" y2="9"/><line x1="10" y1="9" x2="10.01" y2="9"/>
+            <line x1="14" y1="9" x2="14.01" y2="9"/><line x1="18" y1="9" x2="18.01" y2="9"/>
+            <line x1="6" y1="13" x2="6.01" y2="13"/><line x1="10" y1="13" x2="10.01" y2="13"/>
+            <line x1="14" y1="13" x2="14.01" y2="13"/><line x1="18" y1="13" x2="18.01" y2="13"/>
+            <line x1="8" y1="16" x2="16" y2="16"/>
+          </svg>
+        </button>
+
+        <div id="math-keypad" class="math-keypad hidden">
+          <div class="keypad-tabs">
+            <button class="kp-tab active" data-kp="num">123</button>
+            <button class="kp-tab" data-kp="func">f(x)</button>
+            <button class="kp-tab" data-kp="ode">ODE / Laplace</button>
+            <button class="kp-tab" data-kp="greek">αβγ Greek</button>
+            <button id="kp-close" class="kp-close" title="Close Keypad">✕</button>
+          </div>
+          <div id="keypad-keys" class="keypad-keys"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/vendor/katex/katex.min.js"></script>
+  <script src="/static/js/canvas_plot.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
