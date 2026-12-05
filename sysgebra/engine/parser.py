@@ -69,9 +69,141 @@ class ParsedSystem:
     latex_tf: str = ""
 
 
+LATEX_GREEK = {
+    r"\tau": "tau",
+    r"\omega": "omega",
+    r"\zeta": "zeta",
+    r"\alpha": "alpha",
+    r"\beta": "beta",
+    r"\gamma": "gamma",
+    r"\delta": "delta",
+    r"\theta": "theta",
+    r"\lambda": "lam",
+    r"\mu": "mu",
+    r"\pi": "pi",
+    r"\sigma": "sigma",
+    r"\rho": "rho",
+    r"\phi": "phi",
+    r"\varepsilon": "eps",
+    r"\epsilon": "eps",
+}
+
+
+def _extract_braced(text: str, start_idx: int) -> Tuple[str, int]:
+    """Extract content inside {...} starting at start_idx, returning (inner, next_idx)."""
+    n = len(text)
+    i = start_idx
+    while i < n and text[i].isspace():
+        i += 1
+    if i >= n:
+        return "", i
+    if text[i] != "{":
+        # Single token fallback (e.g., \frac12)
+        return text[i], i + 1
+    depth = 0
+    begin = i + 1
+    while i < n:
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[begin:i], i + 1
+        i += 1
+    return text[begin:], n
+
+
+def _replace_latex_cmd_2args(text: str, cmd: str) -> str:
+    """Recursively replace \\frac{a}{b} or \\dfrac{a}{b} with ((a)/(b))."""
+    while True:
+        idx = text.find(cmd)
+        if idx == -1:
+            break
+        # Ensure cmd is not a prefix of another command
+        after_cmd = idx + len(cmd)
+        if after_cmd < len(text) and text[after_cmd].isalpha():
+            break
+        num, next_i = _extract_braced(text, after_cmd)
+        den, end_i = _extract_braced(text, next_i)
+        num_conv = _replace_latex_cmd_2args(num, cmd)
+        den_conv = _replace_latex_cmd_2args(den, cmd)
+        replacement = f"(({num_conv})/({den_conv}))"
+        text = text[:idx] + replacement + text[end_i:]
+    return text
+
+
+def _replace_latex_sqrt(text: str) -> str:
+    """Replace \\sqrt{a} with sqrt(a)."""
+    cmd = r"\sqrt"
+    while True:
+        idx = text.find(cmd)
+        if idx == -1:
+            break
+        inner, end_i = _extract_braced(text, idx + len(cmd))
+        inner_conv = _replace_latex_sqrt(inner)
+        text = text[:idx] + f"sqrt({inner_conv})" + text[end_i:]
+    return text
+
+
+def _latex_to_math_text(s: str) -> str:
+    """Convert raw LaTeX (e.g. from MathLive) into normalized math expression text."""
+    # Remove MathLive placeholders and spacing commands
+    s = re.sub(r"\\placeholder\s*\{[^}]*\}", "", s)
+    s = re.sub(r"\\(quad|qquad|enspace|,|;|!|:)", " ", s)
+    s = s.replace(r"\left", "").replace(r"\right", "")
+    s = s.replace(r"\cdot", " * ").replace(r"\times", " * ").replace(r"\div", " / ")
+    s = re.sub(r"\\(mathrm|operatorname|text)\s*\{([^}]*)\}", r"\2", s)
+
+    # Convert \prime exponents from MathLive (e.g. y^{\prime\prime} -> y'')
+    s = re.sub(
+        r"\^\s*\{((?:\s*\\prime\s*)+)\}",
+        lambda m: "'" * m.group(1).count(r"\prime"),
+        s,
+    )
+    s = s.replace(r"\prime", "'")
+
+    # Convert Newton dots: \ddot{y}, \dot{y}, \dddot{y}
+    s = re.sub(r"\\dddot\s*\{\s*([xy])\s*\}", r" \1''' ", s)
+    s = re.sub(r"\\ddot\s*\{\s*([xy])\s*\}", r" \1'' ", s)
+    s = re.sub(r"\\dot\s*\{\s*([xy])\s*\}", r" \1' ", s)
+
+    # Convert Leibniz derivatives in \frac{d^n y}{dt^n} or \frac{dy}{dt}
+    s = re.sub(
+        r"\\d?frac\s*\{\s*d\s*\^\s*\{?\s*(\d+)\s*\}?\s*([xy])\s*\}\s*\{\s*dt\s*\^\s*\{?\s*\1\s*\}?\s*\}",
+        lambda m: f" {m.group(2)}" + "'" * int(m.group(1)) + " ",
+        s,
+    )
+    s = re.sub(
+        r"\\d?frac\s*\{\s*d\s*([xy])\s*\}\s*\{\s*d\s*t\s*\}",
+        r" \1' ",
+        s,
+    )
+
+    # Convert \dfrac and \frac recursively
+    s = _replace_latex_cmd_2args(s, r"\dfrac")
+    s = _replace_latex_cmd_2args(s, r"\frac")
+    s = _replace_latex_sqrt(s)
+
+    # Convert Greek LaTeX commands (ensure space separation from neighboring tokens)
+    for cmd, name in LATEX_GREEK.items():
+        s = re.sub(rf"{re.escape(cmd)}(?![A-Za-z])", f" {name} ", s)
+
+    # Normalize subscripts: \tau_1 or tau_{1} -> tau1; \omega_n or omega_{n} -> omega_n
+    s = re.sub(r"\b([A-Za-z]+)\s*_\s*\{\s*(\d+)\s*\}", r"\1\2", s)
+    s = re.sub(r"\b([A-Za-z]+)\s*_\s*(\d+)\b", r"\1\2", s)
+    s = re.sub(r"\b([A-Za-z]+)\s*_\s*\{\s*([A-Za-z0-9_]+)\s*\}", r"\1_\2", s)
+    s = re.sub(r"\b([A-Za-z]+)\s*_\s*([A-Za-z]+)\b", r"\1_\2", s)
+
+    # Convert remaining braces to parentheses
+    s = s.replace("{", "(").replace("}", ")")
+    return s
+
+
 def normalize_math_text(text: str) -> str:
-    """Normalize unicode symbols, subscripts, and whitespace."""
+    """Normalize LaTeX, unicode symbols, subscripts, and whitespace."""
     s = text.strip()
+    if "\\" in s or "{" in s:
+        s = _latex_to_math_text(s)
     for src, dst in UNICODE_REPLACEMENTS.items():
         s = s.replace(src, dst)
     # Replace subscripts like τ₁ -> tau1, τ₂ -> tau2
@@ -100,16 +232,16 @@ def _replace_primes_with_tokens(expr_str: str) -> Tuple[str, Dict[str, Tuple[str
         for order in range(MAX_ORDER, 0, -1):
             primes = "'" * order
             tok = f"__d{var}_{order}__"
-            pattern = rf"\b{var}{re.escape(primes)}"
+            pattern = rf"(?<![A-Za-z_]){var}{re.escape(primes)}"
             if re.search(pattern, text):
                 tokens[tok] = (var, order)
-                text = re.sub(pattern, tok, text)
+                text = re.sub(pattern, f" {tok} ", text)
         # Bare variable (not part of another identifier)
         tok0 = f"__d{var}_0__"
-        pattern0 = rf"\b{var}\b"
+        pattern0 = rf"(?<![A-Za-z_]){var}(?![A-Za-z0-9_])"
         if re.search(pattern0, text):
             tokens[tok0] = (var, 0)
-            text = re.sub(pattern0, tok0, text)
+            text = re.sub(pattern0, f" {tok0} ", text)
         return text
 
     out = _sub_var("y", expr_str)

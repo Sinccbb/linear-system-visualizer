@@ -37,6 +37,38 @@ def test_parser_transfer_function_and_nonlinear_rejection():
         parse_lti_input("y*y' + y = x")
 
 
+def test_parser_raw_latex_mathlive_expressions():
+    # 1. Stacked LaTeX transfer function
+    tf_latex = parse_lti_input(r"\frac{1}{m s^2 + c s + k}")
+    assert tf_latex.input_type == "transfer_function"
+    assert set(tf_latex.parameters) == {"m", "c", "k"}
+    assert tf_latex.max_y_order == 2
+
+    # 2. Greek + subscript LaTeX ODE
+    ode_greek = parse_lti_input(r"\tau_1 \tau_2 y'' + (\tau_1 + \tau_2) y' + y = x")
+    assert ode_greek.input_type == "ode"
+    assert ode_greek.parameters == ["tau1", "tau2"]
+    assert ode_greek.max_y_order == 2
+
+    # 3. Leibniz derivative LaTeX ODE with Greek + subscripts
+    ode_leibniz = parse_lti_input(
+        r"\frac{d^2y}{dt^2} + 2\zeta\omega_n \frac{dy}{dt} + \omega_n^2 y = \omega_n^2 x"
+    )
+    assert ode_leibniz.input_type == "ode"
+    assert set(ode_leibniz.parameters) == {"zeta", "omega_n"}
+    assert ode_leibniz.max_y_order == 2
+
+    res = analyze_system(ode_leibniz, AnalysisConfig(params={"zeta": 0.25, "omega_n": 4.0}, t_max=5.0))
+    assert res["system"]["is_bibo_stable"] is True
+    assert res["system"]["damping_class"] == "Underdamped"
+
+    # 4. MathLive \prime and Newton \ddot/\dot notation
+    ode_prime = parse_lti_input(r"y^{\prime\prime} + 3 y^{\prime} + 2 y = x")
+    assert ode_prime.max_y_order == 2
+    ode_dot = parse_lti_input(r"\ddot{y} + 5\dot{y} + 6y = x")
+    assert ode_dot.max_y_order == 2
+
+
 def test_industrial_thermometer_taler_metrics():
     """Verify exact analytical & numerical metrics for Taler et al. 2nd-order thermometer."""
     parsed = parse_lti_input("tau1*tau2*y'' + (tau1 + tau2)*y' + y = x")

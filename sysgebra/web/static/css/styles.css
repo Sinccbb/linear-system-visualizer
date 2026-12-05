@@ -17,7 +17,8 @@
   --font-math: "Cambria Math", serif;
 }
 
-.katex, .katex * {
+.katex, .katex *,
+math-field, math-field *, .ML__mathlive, .ML__mathlive * {
   font-family: var(--font-math) !important;
 }
 
@@ -379,11 +380,16 @@ html, body {
   gap: 6px;
 }
 
-#eq-input {
+math-field#eq-input {
   flex: 1;
+  min-width: 0;
+  --_math-font-family: "Cambria Math", serif;
+  --math-font-family: "Cambria Math", serif;
+  --caret-color: var(--accent);
+  --selection-background-color: rgba(101, 87, 210, 0.18);
   font-family: var(--font-math);
-  font-size: 15px;
-  padding: 7px 9px;
+  font-size: 16px;
+  padding: 5px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
   outline: none;
@@ -391,9 +397,14 @@ html, body {
   color: var(--ink);
 }
 
-#eq-input:focus {
+math-field#eq-input:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(101, 87, 210, 0.15);
+}
+
+math-field#eq-input::part(virtual-keyboard-toggle),
+math-field#eq-input::part(menu-toggle) {
+  display: none;
 }
 
 .apply-eq-btn {

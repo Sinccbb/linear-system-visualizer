@@ -15,24 +15,24 @@
   const KEYPAD_LAYOUTS = {
     num: [
       { label: "7", val: "7" }, { label: "8", val: "8" }, { label: "9", val: "9" }, { label: "(", val: "(" }, { label: ")", val: ")" },
-      { label: "4", val: "4" }, { label: "5", val: "5" }, { label: "6", val: "6" }, { label: "*", val: "*" }, { label: "/", val: "/" },
-      { label: "1", val: "1" }, { label: "2", val: "2" }, { label: "3", val: "3" }, { label: "+", val: "+" }, { label: "-", val: "-" },
-      { label: "0", val: "0" }, { label: ".", val: "." }, { label: "=", val: "=" }, { label: "^2", val: "^2" }, { label: "↵", val: "ENTER", accent: true },
+      { label: "4", val: "4" }, { label: "5", val: "5" }, { label: "6", val: "6" }, { label: "×", val: "\\cdot " }, { label: "a/b", val: "\\frac{#@}{#?}" },
+      { label: "1", val: "1" }, { label: "2", val: "2" }, { label: "3", val: "3" }, { label: "+", val: "+" }, { label: "−", val: "-" },
+      { label: "0", val: "0" }, { label: ".", val: "." }, { label: "=", val: "=" }, { label: "□²", val: "^{2}" }, { label: "↵", val: "ENTER", accent: true },
     ],
     func: [
-      { label: "x", val: "x" }, { label: "y", val: "y" }, { label: "s", val: "s" }, { label: "t", val: "t" }, { label: "√", val: "sqrt(" },
-      { label: "e^", val: "exp(" }, { label: "π", val: "pi" }, { label: "sin", val: "sin(" }, { label: "cos", val: "cos(" }, { label: "^", val: "^" },
-      { label: "a₂", val: "a2" }, { label: "a₁", val: "a1" }, { label: "a₀", val: "a0" }, { label: "K", val: "K" }, { label: "⌫", val: "BACK" },
+      { label: "x", val: "x" }, { label: "y", val: "y" }, { label: "s", val: "s" }, { label: "t", val: "t" }, { label: "√□", val: "\\sqrt{#0}" },
+      { label: "e^□", val: "e^{#0}" }, { label: "π", val: "\\pi " }, { label: "sin", val: "\\sin(#0)" }, { label: "cos", val: "\\cos(#0)" }, { label: "□^□", val: "^{#0}" },
+      { label: "a₂", val: "a_{2}" }, { label: "a₁", val: "a_{1}" }, { label: "a₀", val: "a_{0}" }, { label: "K", val: "K" }, { label: "⌫", val: "BACK" },
     ],
     ode: [
-      { label: "y''", val: "y''" }, { label: "y'", val: "y'" }, { label: "y'''", val: "y'''" }, { label: "x'", val: "x'" }, { label: "H(s)=", val: "H(s) = " },
-      { label: "u(t)", val: "u(t)" }, { label: "δ(t)", val: "delta(t)" }, { label: "τ₁", val: "tau1" }, { label: "τ₂", val: "tau2" }, { label: "ζ", val: "zeta" },
-      { label: "ωₙ", val: "wn" }, { label: "m", val: "m" }, { label: "c", val: "c" }, { label: "k", val: "k" }, { label: "↵", val: "ENTER", accent: true },
+      { label: "y''", val: "y''" }, { label: "y'", val: "y'" }, { label: "d²y/dt²", val: "\\frac{d^{2}y}{dt^{2}}" }, { label: "dy/dt", val: "\\frac{dy}{dt}" }, { label: "H(s)=", val: "H(s)=" },
+      { label: "x'", val: "x'" }, { label: "ÿ", val: "\\ddot{y}" }, { label: "τ₁", val: "\\tau_{1}" }, { label: "τ₂", val: "\\tau_{2}" }, { label: "ζ", val: "\\zeta " },
+      { label: "ωₙ", val: "\\omega_{n}" }, { label: "m", val: "m" }, { label: "c", val: "c" }, { label: "k", val: "k" }, { label: "↵", val: "ENTER", accent: true },
     ],
     greek: [
-      { label: "τ", val: "tau" }, { label: "ω", val: "omega" }, { label: "ζ", val: "zeta" }, { label: "α", val: "alpha" }, { label: "β", val: "beta" },
-      { label: "γ", val: "gamma" }, { label: "δ", val: "delta" }, { label: "θ", val: "theta" }, { label: "λ", val: "lam" }, { label: "μ", val: "mu" },
-      { label: "σ", val: "sigma" }, { label: "ρ", val: "rho" }, { label: "φ", val: "phi" }, { label: "π", val: "pi" }, { label: "⌫", val: "BACK" },
+      { label: "τ", val: "\\tau " }, { label: "ω", val: "\\omega " }, { label: "ζ", val: "\\zeta " }, { label: "α", val: "\\alpha " }, { label: "β", val: "\\beta " },
+      { label: "γ", val: "\\gamma " }, { label: "δ", val: "\\delta " }, { label: "θ", val: "\\theta " }, { label: "λ", val: "\\lambda " }, { label: "μ", val: "\\mu " },
+      { label: "σ", val: "\\sigma " }, { label: "ρ", val: "\\rho " }, { label: "φ", val: "\\phi " }, { label: "π", val: "\\pi " }, { label: "⌫", val: "BACK" },
     ],
   };
 
@@ -586,20 +586,18 @@
           return;
         }
         if (val === "BACK") {
-          const start = eqInput.selectionStart || eqInput.value.length;
-          if (start > 0) {
-            eqInput.value = eqInput.value.slice(0, start - 1) + eqInput.value.slice(start);
-            eqInput.setSelectionRange(start - 1, start - 1);
-          }
           eqInput.focus();
+          if (typeof eqInput.executeCommand === "function") {
+            eqInput.executeCommand("deleteBackward");
+          }
           return;
         }
-        const start = eqInput.selectionStart || eqInput.value.length;
-        const end = eqInput.selectionEnd || eqInput.value.length;
-        eqInput.value = eqInput.value.slice(0, start) + val + eqInput.value.slice(end);
-        const pos = start + val.length;
         eqInput.focus();
-        eqInput.setSelectionRange(pos, pos);
+        if (typeof eqInput.executeCommand === "function") {
+          eqInput.executeCommand(["insert", val]);
+        } else {
+          eqInput.value = (eqInput.value || "") + val;
+        }
       });
     });
   }
@@ -650,7 +648,6 @@
     document.getElementById("btn-add-item").addEventListener("click", () => {
       document.querySelector('[data-tab="algebra"]').click();
       eqInput.focus();
-      eqInput.select();
     });
 
     // Panel Resizer
@@ -666,16 +663,28 @@
     });
     window.addEventListener("mouseup", () => { resizing = false; });
 
-    // Equation apply
+    // Configure MathLive WYSIWYG Equation Editor
+    if (eqInput) {
+      eqInput.smartFence = true;
+      eqInput.smartSuperscript = true;
+      eqInput.mathVirtualKeyboardPolicy = "manual";
+      eqInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          state.equation = eqInput.value;
+          runAnalyze(true, true);
+        }
+      });
+      eqInput.addEventListener("change", () => {
+        state.equation = eqInput.value;
+        runAnalyze(true, true);
+      });
+    }
+
+    // Equation apply button
     document.getElementById("btn-apply-eq").addEventListener("click", () => {
       state.equation = eqInput.value;
       runAnalyze(true, true);
-    });
-    eqInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        state.equation = eqInput.value;
-        runAnalyze(true, true);
-      }
     });
 
     // Offsets

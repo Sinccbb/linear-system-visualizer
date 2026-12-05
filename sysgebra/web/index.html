@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SysGebra — Linear System Suite</title>
   <link rel="stylesheet" href="/static/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="/static/vendor/mathlive/mathlive-fonts.css" />
+  <link rel="stylesheet" href="/static/vendor/mathlive/mathlive-static.css" />
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
@@ -121,9 +123,7 @@
                 <span id="badge-damping" class="status-pill hidden"></span>
               </div>
               <div class="eq-input-wrap">
-                <input id="eq-input" type="text" spellcheck="false" autocomplete="off"
-                  value=""
-                  placeholder="Enter differential equation or H(s)..." />
+                <math-field id="eq-input" placeholder="\text{Enter differential equation or } H(s)\ldots"></math-field>
                 <button id="btn-apply-eq" class="apply-eq-btn" title="Evaluate Equation (Enter)">↵</button>
               </div>
               <div id="eq-error" class="error-banner hidden"></div>
@@ -323,6 +323,7 @@
   </div>
 
   <script src="/static/vendor/katex/katex.min.js"></script>
+  <script src="/static/vendor/mathlive/mathlive.min.js"></script>
   <script src="/static/js/canvas_plot.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
