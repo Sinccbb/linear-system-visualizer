@@ -147,12 +147,17 @@ def _replace_latex_sqrt(text: str) -> str:
 
 def _latex_to_math_text(s: str) -> str:
     """Convert raw LaTeX (e.g. from MathLive) into normalized math expression text."""
-    # Remove MathLive placeholders and spacing commands
+    # Remove MathLive placeholders, sizing/delimiters, and spacing commands
     s = re.sub(r"\\placeholder\s*\{[^}]*\}", "", s)
-    s = re.sub(r"\\(quad|qquad|enspace|,|;|!|:)", " ", s)
-    s = s.replace(r"\left", "").replace(r"\right", "")
+    s = re.sub(r"\\(quad|qquad|enspace|displaystyle|textstyle|scriptstyle|,|;|!|:)", " ", s)
+    s = re.sub(r"\\(mleft|mright|left|right|bigl|bigr|Bigl|Bigr)\s*\.", "", s)
+    s = re.sub(r"\\(mleft|mright|left|right|bigl|bigr|Bigl|Bigr)", "", s)
     s = s.replace(r"\cdot", " * ").replace(r"\times", " * ").replace(r"\div", " / ")
-    s = re.sub(r"\\(mathrm|operatorname|text)\s*\{([^}]*)\}", r"\2", s)
+    s = re.sub(r"\\(differentialD|dd)(?![A-Za-z])", "d", s)
+    s = re.sub(r"\\(mathrm|operatorname|text|mathit|mathbf)\s*\{([^}]*)\}", r"\2", s)
+
+    # Normalize y(t) and x(t) early so Leibniz derivatives like \frac{d^2 y(t)}{dt^2} match cleanly
+    s = re.sub(r"(?<![A-Za-z_])([xy])\s*\(\s*t\s*\)", r" \1", s)
 
     # Convert \prime exponents from MathLive (e.g. y^{\prime\prime} -> y'')
     s = re.sub(
@@ -167,9 +172,9 @@ def _latex_to_math_text(s: str) -> str:
     s = re.sub(r"\\ddot\s*\{\s*([xy])\s*\}", r" \1'' ", s)
     s = re.sub(r"\\dot\s*\{\s*([xy])\s*\}", r" \1' ", s)
 
-    # Convert Leibniz derivatives in \frac{d^n y}{dt^n} or \frac{dy}{dt}
+    # Convert Leibniz derivatives: \frac{d^n y}{d t^n} or \frac{dy}{dt}
     s = re.sub(
-        r"\\d?frac\s*\{\s*d\s*\^\s*\{?\s*(\d+)\s*\}?\s*([xy])\s*\}\s*\{\s*dt\s*\^\s*\{?\s*\1\s*\}?\s*\}",
+        r"\\d?frac\s*\{\s*d\s*\^\s*\{?\s*(\d+)\s*\}?\s*([xy])\s*\}\s*\{\s*d\s*t\s*\^\s*\{?\s*\1\s*\}?\s*\}",
         lambda m: f" {m.group(2)}" + "'" * int(m.group(1)) + " ",
         s,
     )
@@ -194,8 +199,8 @@ def _latex_to_math_text(s: str) -> str:
     s = re.sub(r"\b([A-Za-z]+)\s*_\s*\{\s*([A-Za-z0-9_]+)\s*\}", r"\1_\2", s)
     s = re.sub(r"\b([A-Za-z]+)\s*_\s*([A-Za-z]+)\b", r"\1_\2", s)
 
-    # Convert remaining braces to parentheses
-    s = s.replace("{", "(").replace("}", ")")
+    # Convert remaining braces to parentheses and strip any stray backslashes
+    s = s.replace("{", "(").replace("}", ")").replace("\\", " ")
     return s
 
 
@@ -215,8 +220,8 @@ def normalize_math_text(text: str) -> str:
     s = re.sub(r"d\^(\d+)\s*x\s*/\s*dt\^\1", lambda m: "x" + "'" * int(m.group(1)), s)
     s = re.sub(r"dx\s*/\s*dt", "x'", s)
     # Replace y(t) -> y, x(t) -> x
-    s = re.sub(r"\by\s*\(\s*t\s*\)", "y", s)
-    s = re.sub(r"\bx\s*\(\s*t\s*\)", "x", s)
+    s = re.sub(r"(?<![A-Za-z_])y\s*\(\s*t\s*\)", " y", s)
+    s = re.sub(r"(?<![A-Za-z_])x\s*\(\s*t\s*\)", " x", s)
     # Replace y^(n) -> y'''...
     s = re.sub(r"\by\^\((\d+)\)", lambda m: "y" + "'" * int(m.group(1)), s)
     s = re.sub(r"\bx\^\((\d+)\)", lambda m: "x" + "'" * int(m.group(1)), s)

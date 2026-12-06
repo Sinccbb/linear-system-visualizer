@@ -68,6 +68,13 @@ def test_parser_raw_latex_mathlive_expressions():
     ode_dot = parse_lti_input(r"\ddot{y} + 5\dot{y} + 6y = x")
     assert ode_dot.max_y_order == 2
 
+    # 5. MathLive upright \mathrm{d}, \left(t\right), and \mleft/\mright
+    ode_ml = parse_lti_input(
+        r"\frac{d^2 y\left(t\right)}{\mathrm{d}t^2} + 3\frac{dy\left(t\right)}{\mathrm{d}t} + 2y\left(t\right) = x\left(t\right)"
+    )
+    assert ode_ml.max_y_order == 2
+    assert ode_ml.parameters == []
+
 
 def test_industrial_thermometer_taler_metrics():
     """Verify exact analytical & numerical metrics for Taler et al. 2nd-order thermometer."""
